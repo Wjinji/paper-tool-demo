@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>研究缺口与选题 AI 工具 · 交互原型 v0.1</title>
+<style>
+:root{--c1:#1f6feb;--c2:#0b3d91;--ok:#1a7f37;--warn:#b8860b;--err:#cf222e;--bg:#f6f8fa;--line:#d0d7de;--txt:#1f2328;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.6;}
+.hidden{display:none!important;}
+button{font-family:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;}
+button:hover{border-color:var(--c1);color:var(--c1);}
+button.primary{background:var(--c1);border-color:var(--c1);color:#fff;}
+button.primary:hover{background:var(--c2);color:#fff;}
+button:disabled{background:#f3f4f6;color:#9aa0a6;border-color:var(--line);cursor:not-allowed;}
+button:disabled:hover{color:#9aa0a6;border-color:var(--line);}
+button.danger{color:var(--err);border-color:#ffb3b8;}
+button.danger:hover{border-color:var(--err);color:var(--err);background:#fff5f5;}
+input[type=text],input[type=password],textarea,select{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%;background:#fff;}
+label{display:block;margin:10px 0 4px;font-weight:600;}
+abbr{text-decoration:underline dotted;cursor:help;}
+/* 启动页 */
+#splash{position:fixed;inset:0;background:#0b1220;color:#e6edf3;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;}
+#splash .sp{width:44px;height:44px;border:4px solid #2d3a52;border-top-color:#58a6ff;border-radius:50%;animation:rot 1s linear infinite;}
+@keyframes rot{to{transform:rotate(360deg);}}
+#splash p{margin-top:18px;font-size:16px;}
+#splash .tip{font-size:13px;color:#8b949e;margin-top:8px;}
+/* 布局 */
+#app{max-width:980px;margin:0 auto;padding:16px 20px 60px;}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px;}
+.topbar h1{font-size:19px;}
+.topbar .ver{font-size:12px;color:#6e7781;margin-left:8px;}
+.steps{display:flex;gap:6px;margin:14px 0 22px;}
+.step{flex:1;text-align:center;padding:9px 4px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;position:relative;}
+.step.on{background:var(--c1);border-color:var(--c1);color:#fff;}
+.step.done{background:#eaf2ff;border-color:#b6d4ff;}
+.step.locked{color:#9aa0a6;}
+.step .num{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:#eaeef2;font-size:12px;margin-right:5px;}
+.step.on .num{background:#fff;color:var(--c1);}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:16px;}
+.panel h2{font-size:17px;margin-bottom:6px;}
+.panel .sub{color:#57606a;font-size:13px;margin-bottom:14px;}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0;}
+.chip{display:inline-block;background:#eaf2ff;border:1px solid #b6d4ff;border-radius:20px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0;cursor:pointer;}
+.chip:hover{background:#d6e6ff;}
+.tag{display:inline-block;border-radius:4px;padding:0 8px;font-size:12px;margin-left:6px;}
+.tag.ai{background:#eaf2ff;color:var(--c2);}
+.tag.user{background:#fff8e6;color:#8a6400;}
+.tag.ok{background:#e6f4ea;color:var(--ok);}
+.tag.fail{background:#ffecec;color:var(--err);}
+.tag.demo{background:#f3f4f6;color:#57606a;}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+.grow{flex:1;}
+.right{margin-left:auto;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;}
+th{background:#f6f8fa;}
+table.small{font-size:13px;}
+.list{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;}
+.list>div{padding:8px 12px;border-bottom:1px solid #eaeef2;display:flex;gap:10px;align-items:center;}
+.list>div:last-child{border-bottom:none;}
+/* 进度条 */
+.progress{background:#eaeef2;border-radius:8px;height:12px;overflow:hidden;margin:10px 0;}
+.progress>div{background:var(--c1);height:100%;width:0;transition:width .3s;}
+.progline{font-size:13px;color:#57606a;margin:6px 0;}
+/* 演示控制 */
+#demoCtrl{position:fixed;right:14px;bottom:14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:250px;box-shadow:0 4px 14px rgba(0,0,0,.12);z-index:50;font-size:13px;}
+#demoCtrl h3{font-size:13px;margin-bottom:8px;color:#57606a;}
+#demoCtrl label{display:flex;align-items:center;gap:8px;font-weight:400;margin:6px 0;cursor:pointer;}
+#demoCtrl button{width:100%;margin-top:6px;}
+/* 模态与提示 */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px;}
+#modal .box{background:#fff;border-radius:12px;max-width:680px;width:100%;max-height:85vh;overflow:auto;padding:24px;}
+#modal h3{margin-bottom:12px;font-size:16px;}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1f2328;color:#fff;padding:10px 20px;border-radius:8px;z-index:90;font-size:14px;max-width:70%;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+#toast.err{background:var(--err);}
+#toast.ok{background:var(--ok);}
+.quote{background:#f6f8fa;border-left:4px solid var(--c1);padding:10px 14px;margin:8px 0;font-size:13px;color:#57606a;}
+.notice{background:#fff8e6;border:1px solid #f0d98c;border-radius:8px;padding:10px 14px;font-size:13px;margin:10px 0;}
+.fadein{animation:fadein .6s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.small{font-size:12px;color:#6e7781;}
+.mt{margin-top:12px;}
+details{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#fafbfc;}
+summary{cursor:pointer;font-weight:600;}
+</style>
+</head>
+<body>
+
+<!-- 启动页 -->
+<div id="splash">
+  <div class="sp"></div>
+  <p id="splashText">正在启动本地服务…</p>
+  <p class="tip">原型演示：模拟「双击启动程序 → 浏览器自动打开本机页面」</p>
+</div>
+
+<!-- 再次使用选择 -->
+<div id="reuse" class="hidden">
+  <div id="app">
+    <div class="panel" style="max-width:520px;margin:80px auto;">
+      <h2>欢迎回来</h2>
+      <div class="sub">AI 密钥已保存在本机（原型演示），无需重新配置。</div>
+      <div class="row mt">
+        <button class="primary grow" onclick="reuseNew()">新建分析</button>
+        <button class="grow" onclick="reuseContinue()">继续上次分析</button>
+      </div>
+      <p class="small mt">「继续上次分析」将恢复断点缓存（原型演示）。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 首次引导 -->
+<div id="guide" class="hidden">
+  <div id="app">
+    <div class="panel" style="max-width:640px;margin:60px auto;">
+      <h2>开始前，你需要准备三样东西</h2>
+      <div class="card">📄 <b>20~50 篇文献 PDF</b>（中英文均可，单篇不超过 50MB）</div>
+      <div class="card">🧭 <b>一句话研究方向</b>（例如：医学图像分割中的弱监督学习）</div>
+      <div class="card">🔑 <b>AI 密钥</b>（自备，按用量计费；本原型可点击下方「使用演示密钥」直接体验）</div>
+      <div class="row mt">
+        <button class="primary grow" onclick="show('keysetup')">开始配置密钥</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 密钥配置 -->
+<div id="keysetup" class="hidden">
+  <div id="app">
+    <div class="panel" style="max-width:680px;margin:40px auto;">
+      <h2>配置 AI 密钥</h2>
+      <div class="sub">密钥仅保存在本机（原型演示）。仅在调用所选 AI 服务商时随请求发送，不经过本产品自有服务器。</div>
+      <label>选择服务商</label>
+      <select id="provider" onchange="onProvider()">
+        <option value="deepseek">DeepSeek（推荐·国内可注册）</option>
+        <option value="moonshot">Moonshot（Kimi）</option>
+        <option value="zhipu">智谱（GLM）</option>
+        <option value="openai">OpenAI</option>
+        <option value="custom">自定义（OpenAI 兼容接口）</option>
+      </select>
+      <div id="customBox" class="hidden">
+        <label>接口地址 baseURL</label>
+        <input type="text" id="baseURL" placeholder="https://api.example.com/v1">
+        <label>模型名</label>
+        <input type="text" id="modelName" placeholder="例如：example-chat">
+      </div>
+      <label>AI 密钥（sk- 开头）</label>
+      <input type="password" id="apikey" placeholder="sk-…">
+      <details>
+        <summary>去哪注册、怎么取 key（教程）</summary>
+        <p class="small mt">① 打开所选服务商官网注册账号；② 在「API 密钥 / API Keys」页面创建密钥；③ 复制以 sk- 开头的字符串粘贴到上方；④ 服务商按用量收费，请留意账户余额。</p>
+      </details>
+      <div class="notice">💰 费用提醒：20~50 篇文献一次完整分析的预估费用区间会在分析前显示；工具本身免费，费用由你的密钥账户承担。</div>
+      <div class="row">
+        <button class="primary" onclick="checkKey()">校验并保存</button>
+        <button onclick="useDemoKey()">使用演示密钥（原型专用）</button>
+        <button onclick="show('guide')">返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 主应用 -->
+<div id="main" class="hidden">
+  <div id="app">
+    <div class="topbar">
+      <h1>研究缺口与选题 AI 工具<span class="ver">交互原型 v0.1 · 按 04-PRD v0.2 制作</span></h1>
+      <button onclick="toggleDemo()">演示控制</button>
+    </div>
+    <div class="steps">
+      <div class="step" id="st1" onclick="gotoStep(1)"><span class="num">1</span>上传文献</div>
+      <div class="step" id="st2" onclick="gotoStep(2)"><span class="num">2</span>研究背景</div>
+      <div class="step" id="st3" onclick="gotoStep(3)"><span class="num">3</span>缺口分析</div>
+      <div class="step" id="st4" onclick="gotoStep(4)"><span class="num">4</span>选题生成</div>
+    </div>
+
+    <!-- 步骤1 -->
+    <div id="s1">
+      <div class="panel">
+        <h2>① 上传文献</h2>
+        <div class="sub">选择 20~50 篇 PDF（<abbr title="研究缺口（Research Gap）：现有文献中尚未解决、研究不足或结论相互矛盾的问题">单篇 ≤50MB</abbr>）。原型只显示文件清单，<b>不读取、不解析正文</b>。</div>
+        <div class="row">
+          <input type="file" id="fileInput" multiple accept=".pdf,application/pdf" style="display:none" onchange="pickFiles(this)">
+          <button class="primary" onclick="document.getElementById('fileInput').click()">选择 PDF 文件（自备）</button>
+          <button onclick="loadSample(20)">载入示例文献集（20 篇）</button>
+          <button onclick="loadSample(15)">载入 15 篇（不足演示）</button>
+          <button onclick="loadSample(51)">载入 51 篇（分批演示）</button>
+          <button onclick="addOversize()">添加超大文件（拒绝演示）</button>
+          <button onclick="addDup()">添加重复文件（去重演示）</button>
+        </div>
+        <div class="mt"><b>文献清单（<span id="fileCount">0</span> 篇）</b></div>
+        <div class="list mt" id="fileList"><div class="small" style="justify-content:center;">尚未选择文件</div></div>
+        <div class="row mt">
+          <button class="primary" id="btnParse" onclick="startParse()" disabled>开始解析</button>
+          <button id="btnS1Next" onclick="gotoStep(2)" disabled>确认进入下一步</button>
+          <span class="small" id="s1Hint"></span>
+        </div>
+        <div id="parseProg" class="hidden">
+          <div class="progline" id="parseLine">解析中 0/20</div>
+          <div class="progress"><div id="parseBar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步骤2 -->
+    <div id="s2" class="hidden">
+      <div class="panel">
+        <h2>② 研究背景</h2>
+        <div class="sub">研究方向为<abbr title="研究背景：你本人的研究方向、已有进展等信息，用于让结果更贴合本人">必填</abbr>，一句话即可；已有进展选填。</div>
+        <label>研究方向（必填，一句话）</label>
+        <input type="text" id="direction" placeholder="例如：医学图像分割中的弱监督学习" oninput="checkBg()">
+        <label>已有进展（选填）</label>
+        <textarea id="progress2" rows="3" placeholder="例如：已复现 U-Net 基线，收集了 30 篇相关文献"></textarea>
+        <div class="row mt">
+          <button class="primary" id="btnS2Next" onclick="gotoStep(3)" disabled>确认进入下一步</button>
+          <button onclick="fillBgExample()">填入示例</button>
+          <button onclick="gotoStep(1)">返回上一步</button>
+        </div>
+        <div class="small mt">研究方向为空时「下一步」不可用；填写后即可继续（原型演示）。</div>
+      </div>
+    </div>
+
+    <!-- 步骤3 -->
+    <div id="s3" class="hidden">
+      <div class="panel">
+        <h2>③ 缺口分析</h2>
+        <div class="sub">分析分为两阶段：逐篇抽取 → 跨文献综合分析。缺口逐条流式呈现，每条绑定原文证据，可<abbr title="证据链：缺口—原文片段—文献逐条绑定，可点击回看原文">回看原文</abbr>。</div>
+        <div id="s3Start">
+          <div class="row">
+            <button class="primary" onclick="startAnalysis()">开始分析</button>
+            <button onclick="gotoStep(2)">返回修改研究背景</button>
+          </div>
+          <p class="small mt">点击「开始分析」后，先显示本次预估费用，确认后才开始计费调用（原型演示）。</p>
+        </div>
+        <div id="s3Prog" class="hidden">
+          <div class="progline" id="anaLine">逐篇抽取中…</div>
+          <div class="progress"><div id="anaBar"></div></div>
+        </div>
+        <div id="s3Result" class="hidden">
+          <div class="row">
+            <b>研究缺口清单（<span id="gapCount">0</span> 条）</b>
+            <span class="tag demo">AI 生成</span>
+            <button class="right" id="btnS3Next" onclick="confirmGaps()">确认缺口，生成选题</button>
+          </div>
+          <div id="gapList"></div>
+          <div class="card" style="background:#fffdf5;">
+            <b>手动补充缺口</b>
+            <label>缺口描述（必填）</label>
+            <input type="text" id="newGapDesc" placeholder="你发现的、文献集中尚未解决的问题">
+            <label>研究现状简述（选填）</label>
+            <input type="text" id="newGapNow" placeholder="一句话说明现状">
+            <label>证据（选填）</label>
+            <input type="text" id="newGapEv" placeholder="关联文献名称或文字说明">
+            <button class="primary mt" onclick="addGap()">添加（标记为「用户补充」）</button>
+          </div>
+          <div class="small mt">用户补充的缺口不参与引用校验，但参与选题生成，报告中会区分标注。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步骤4 -->
+    <div id="s4" class="hidden">
+      <div class="panel">
+        <h2>④ 选题生成</h2>
+        <div class="sub">基于已确认的缺口生成候选选题与<abbr title="选题可行性评估：对候选选题的创新性、可行性、工作量等方面的评估">可行性评估</abbr>。</div>
+        <div id="s4Start">
+          <div class="row">
+            <button class="primary" onclick="genTopics()">生成选题</button>
+            <button onclick="gotoStep(3)">返回修改缺口</button>
+          </div>
+        </div>
+        <div id="s4Prog" class="hidden">
+          <div class="progline">选题生成中…</div>
+          <div class="progress"><div style="width:100%;"></div></div>
+        </div>
+        <div id="s4Result" class="hidden">
+          <h3>候选研究选题（<span id="topicCount">0</span> 个）</h3>
+          <div id="topicList"></div>
+          <h3 class="mt">选题可行性评估</h3>
+          <table class="small" id="feasTable"></table>
+          <h3 class="mt">导出报告</h3>
+          <div class="row">
+            <span class="tag ok">导出检查通过：目录可写、空间充足</span>
+          </div>
+          <div class="row mt">
+            <button class="primary" onclick="exportRpt('Word')">导出 Word</button>
+            <button class="primary" onclick="exportRpt('PDF')">导出 PDF</button>
+            <button onclick="showReport()">查看报告预览</button>
+            <button onclick="gotoStep(3)">返回修改缺口</button>
+          </div>
+          <p class="small mt">报告结构：封面 / 研究背景 / 缺口清单 / 候选选题 / 可行性评估 / 证据链 / 用户补充项标注（原型演示，不实际生成文件）。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 演示控制 -->
+<div id="demoCtrl" class="hidden">
+  <h3>演示控制（原型专用）</h3>
+  <label><input type="checkbox" id="swInterrupt" onchange="demoState()"> 模拟分析中断（进度 60% 时）</label>
+  <label><input type="checkbox" id="swExportFail" onchange="demoState()"> 模拟导出失败（目录只读）</label>
+  <button onclick="resetDemo()">重置演示数据</button>
+</div>
+
+<!-- 模态 -->
+<div id="modal" class="hidden" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
+<!-- 提示 -->
+<div id="toast" class="hidden"></div>
+
+<script>
+/* ---------- 工具 ---------- */
+function $(id){return document.getElementById(id);}
+function show(id){['splash','reuse','guide','keysetup','main'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden');}
+function toast(msg,type){var t=$('toast');t.textContent=msg;t.className='';t.classList.add(type||'');t.classList.remove('hidden');clearTimeout(t._tm);t._tm=setTimeout(function(){t.classList.add('hidden');},3200);}
+function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.remove('hidden');}
+function closeModal(){$('modal').classList.add('hidden');}
+function store(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function del(k){try{localStorage.removeItem(k);}catch(e){}}
+
+/* ---------- 演示控制 ---------- */
+function toggleDemo(){$('demoCtrl').classList.toggle('hidden');}
+var DEMO={interrupt:false,exportFail:false};
+function demoState(){DEMO.interrupt=$('swInterrupt').checked;DEMO.exportFail=$('swExportFail').checked;
+  toast(DEMO.interrupt?'已开启「模拟分析中断」':'已关闭「模拟分析中断」'+(DEMO.exportFail?'；已开启「模拟导出失败」':''));}
+function resetDemo(){del('gt_key');location.reload();}
+
+/* ---------- 启动 ---------- */
+var S={files:[],parsed:false,parsedOk:0,bgOk:false,gaps:[],gapsDone:false,topics:[],step:1};
+var splashTxts=['正在启动本地服务…','正在检查端口（127.0.0.1）…','浏览器已自动打开本机页面'];
+var si=0;
+var splashTimer=setInterval(function(){
+  si++;if(si<splashTxts.length){$('splashText').textContent=splashTxts[si];}
+  else{clearInterval(splashTimer);setTimeout(function(){
+    if(load('gt_key')){show('reuse');}else{show('guide');}
+  },400);}
+},700);
+
+/* ---------- 再次使用 ---------- */
+function reuseNew(){
+  if(S.parsed||S.gaps.length||S.topics.length){
+    openModal('<h3>新建分析</h3><p>是否清除上次分析的缓存数据？（原型演示）</p><div class="row mt"><button class="primary" onclick="doNew(true)">清除并新建</button><button onclick="doNew(false)">保留并新建</button></div>');
+  }else{doNew(true);}
+}
+function doNew(clear){closeModal();if(clear){S={files:[],parsed:false,parsedOk:0,bgOk:false,gaps:[],gapsDone:false,topics:[],step:1};toast('旧缓存已清除','ok');}
+  show('main');renderAll();gotoStep(1,true);}
+function reuseContinue(){show('main');renderAll();toast('已恢复断点缓存（原型演示）','ok');gotoStep(1,true);}
+
+/* ---------- 密钥配置 ---------- */
+function onProvider(){$('customBox').classList.toggle('hidden',$('provider').value!=='custom');}
+function checkKey(){
+  var p=$('provider').value,k=$('apikey').value.trim();
+  if(p==='custom'&&(!$('baseURL').value.trim()||!$('modelName').value.trim())){
+    toast('请先填写接口地址 baseURL 和模型名','err');return;}
+  if(!k){toast('密钥不能为空：请粘贴以 sk- 开头的密钥（下一步动作：打开服务商官网「API 密钥」页面复制）','err');return;}
+  if(k.indexOf('sk-')!==0){toast('密钥格式无效：应以 sk- 开头（下一步动作：检查是否复制完整，重新粘贴）','err');return;}
+  store('gt_key',p+'|'+k);
+  toast('密钥校验通过，已加密保存到本机（原型演示）','ok');
+  show('main');renderAll();gotoStep(1,true);
+}
+function useDemoKey(){
+  store('gt_key','deepseek|sk-demo');
+  toast('已使用演示密钥（原型专用，非真实密钥）','ok');
+  show('main');renderAll();gotoStep(1,true);
+}
+
+/* ---------- 示例文献数据 ---------- */
+var SAMPLES=[
+ ['深度学习在医学图像分割中的应用与挑战（综述）','张伟','2023'],
+ ['Deep Residual Learning for Image Recognition','K. He et al.','2016'],
+ ['基于注意力机制的图像分割方法研究进展','李娜','2022'],
+ ['U-Net: Convolutional Networks for Biomedical Image Segmentation','O. Ronneberger et al.','2015'],
+ ['半监督学习在少样本医学影像分析中的应用','王强','2023'],
+ ['A Survey on Semi-Supervised Learning','J. E. van Engelen et al.','2020'],
+ ['多模态医学图像融合技术综述','刘洋','2021'],
+ ['Transformers in Medical Image Analysis: A Review','F. Shamshad et al.','2023'],
+ ['小样本条件下的目标检测方法研究','陈静','2022'],
+ ['图神经网络在病理图像分析中的应用','赵磊','2023'],
+ ['医学图像分割中的不确定性建模','孙悦','2022'],
+ ['基于生成对抗网络的医学图像数据增强','周明','2021'],
+ ['Self-supervised Learning for Medical Imaging','A. Taleb et al.','2022'],
+ ['可解释人工智能在医学诊断中的研究进展','吴凡','2023'],
+ ['迁移学习在医学图像分类中的应用研究','郑浩','2020'],
+ ['联邦学习与隐私保护的医学影像研究综述','冯雪','2023'],
+ ['3D 卷积神经网络在医学影像中的应用','许鹏','2021'],
+ ['医学图像配准方法综述','何丽','2020'],
+ ['弱监督语义分割方法研究进展','马超','2023'],
+ ['Deep Learning for Medical Image Registration: A Survey','G. Haskins et al.','2020']
+];
+var SAMPLE_DUP=[SAMPLES[0],['重复文件：深度学习在医学图像分割中的应用与挑战（综述）','张伟','2023']];
+
+/* ---------- 步骤1：上传文献 ---------- */
+function pickFiles(inp){
+  var fs=Array.prototype.slice.call(inp.files||[]);
+  fs.forEach(function(f){
+    var name=f.name||'未命名.pdf';
+    if(name.toLowerCase().indexOf('.pdf')===-1)name+='.pdf';
+    if(f.size>50*1024*1024){toast('文件「'+name+'」超过 50MB 上限，已拒绝（下一步动作：压缩或拆分后重传）','err');return;}
+    addFile({name:name,size:f.size,src:'自备'});
+  });
+  inp.value='';renderFiles();
+}
+function fmtSize(b){if(b==null)return '—';if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB';}
+function addFile(f){
+  // 去重：名称＋大小相同视为重复
+  var dup=S.files.some(function(x){return x.name===f.name&&x.size===f.size;});
+  if(dup){toast('检测到重复文件「'+f.name+'」，已自动排除（下一步动作：无需处理）','err');return;}
+  S.files.push(f);S.parsed=false;
+}
+function loadSample(n){
+  S.files=[];S.parsed=false;
+  if(n===51){
+    for(var i=0;i<51;i++){var t=SAMPLES[i%20];S.files.push({name:(i+1)+'. '+t[0],size:1024*1024*2,src:'示例'});}
+    toast('共 51 篇，超过单批上限 50 篇——已阻止：请分批上传（下一步动作：删减到 50 篇以内或分两批）','err');
+    S.files=S.files.slice(0,50);
+  }else if(n===15){
+    for(var i=0;i<15;i++){var t=SAMPLES[i];S.files.push({name:t[0],size:1024*1024*2,src:'示例'});}
+    toast('已载入 15 篇。提示：建议 20~50 篇效果更佳（不阻止，可继续）','err');
+  }else{
+    SAMPLES.forEach(function(t,i){S.files.push({name:t[0],size:(1024*1024*2)+(i*131072),src:'示例'});});
+    toast('已载入示例文献集 20 篇（示例数据，非真实文献）','ok');
+  }
+  renderFiles();
+}
+function addOversize(){
+  S.files.push({name:'超大文献.pdf',size:80*1024*1024,src:'示例'});
+  toast('文件「超大文献.pdf」80MB 超过 50MB 上限，已拒绝并移出清单（下一步动作：压缩或拆分后重传）','err');
+  S.files.pop();renderFiles();
+}
+function addDup(){addFile({name:SAMPLES[0][0],size:1024*1024*2,src:'示例'});renderFiles();}
+function renderFiles(){
+  $('fileCount').textContent=S.files.length;
+  var l=$('fileList');
+  if(!S.files.length){l.innerHTML='<div class="small" style="justify-content:center;">尚未选择文件</div>';}
+  else{
+    l.innerHTML='';
+    S.files.forEach(function(f,i){
+      var d=document.createElement('div');
+      var st=f.status||'未解析（原型不解析正文）';
+      var cls=f.status==='解析失败（扫描版·请自行转换）'||f.status==='解析失败（文件损坏）'?'fail':(f.status&&f.status.indexOf('成功')>-1?'ok':'demo');
+      d.innerHTML='<span class="grow">'+f.name+'<br><span class="small">'+fmtSize(f.size)+' · 来源：'+f.src+'</span></span>'+
+        '<span class="tag '+cls+'">'+st+'</span>'+
+        (f.status&&f.status.indexOf('失败')>-1?'<button class="danger" onclick="rmFail('+i+')">移除</button>':'');
+      l.appendChild(d);
+    });
+  }
+  $('btnParse').disabled=!S.files.length||S.parsed;
+  $('s1Hint').textContent=S.files.length?((S.files.length<20?'（少于 20 篇：建议补足，不阻止）':'')+(S.files.length>50?'（超过 50 篇：阻止并提示分批）':'')):'';
+}
+function rmFail(i){S.files.splice(i,1);toast('已移除失败项，可继续（原型演示）');renderFiles();}
+function startParse(){
+  S.parsed=false;
+  $('parseProg').classList.remove('hidden');
+  var total=S.files.length,cur=0;
+  var tm=setInterval(function(){
+    cur++;
+    $('parseLine').textContent='解析中 '+cur+'/'+total;
+    $('parseBar').style.width=(cur/total*100)+'%';
+    if(cur>=total){
+      clearInterval(tm);
+      S.files.forEach(function(f,i){
+        if(i===3){f.status='解析失败（扫描版·请自行转换）';}          // 演示扫描版失败项
+        else if(i===7){f.status='解析失败（文件损坏）';}                // 演示损坏失败项
+        else{f.status='解析成功（演示，未读取内容）';}
+      });
+      S.parsed=true;S.parsedOk=total-2;
+      $('parseLine').textContent='解析完成：成功 '+S.parsedOk+' 篇，失败 2 篇（可移除）';
+      toast('解析完成。失败项已标出，可移除后继续（原型未读取文件内容）','ok');
+      renderFiles();
+      $('btnS1Next').disabled=false;
+      markStep(1,'done');
+    }
+  },120);
+}
+function gotoStep(n,force){
+  if(!force){
+    // 前进门禁
+    if(n>1&&!S.parsed){toast('请先完成步骤 1（上传并解析文献）','err');return;}
+    if(n>2&&!S.bgOk){toast('请先完成步骤 2（填写研究方向，必填）','err');return;}
+    if(n>3&&!S.gapsDone){toast('请先完成步骤 3（确认缺口清单，至少保留 1 条）','err');return;}
+    // 后退：后置结果作废
+    if(n<S.step&&n<4){
+      var txt='返回修改第 '+n+' 步将使第 '+(n+1)+' 步及之后的结果作废，确定返回吗？';
+      openModal('<h3>返回修改</h3><p>'+txt+'</p><div class="row mt"><button class="danger" onclick="doBack('+n+')">确定返回</button><button onclick="closeModal()">取消</button></div>');
+      return;
+    }
+  }
+  renderStep(n);
+}
+function doBack(n){
+  closeModal();
+  if(n===1){S.parsed=false;S.bgOk=false;S.gaps=[];S.gapsDone=false;S.topics=[];$('btnS1Next').disabled=true;toast('第 2、3、4 步结果已作废，请重新上传并解析','err');}
+  if(n===2){S.bgOk=false;S.gaps=[];S.gapsDone=false;S.topics=[];toast('第 3、4 步结果已作废，请重新填写研究背景','err');}
+  if(n===3){S.gapsDone=false;S.topics=[];toast('第 4 步结果已作废，请重新确认缺口','err');}
+  renderAll();renderStep(n);
+}
+function renderStep(n){
+  S.step=n;
+  ['s1','s2','s3','s4'].forEach(function(x,i){$(x).classList.toggle('hidden',i!==n-1);});
+  for(var i=1;i<=4;i++){markStep(i, i<n?'done':(i===n?'on':''));}
+  if(n===1)renderFiles();
+  if(n===3)renderGaps();
+  if(n===4)renderTopics();
+}
+function markStep(i,cls){
+  var el=$('st'+i);el.classList.remove('on','done','locked');
+  if(cls)el.classList.add(cls);
+}
+function renderAll(){renderFiles();renderGaps();renderTopics();}
+
+/* ---------- 步骤2：研究背景 ---------- */
+function checkBg(){
+  var ok=$('direction').value.trim().length>0;
+  S.bgOk=ok;$('btnS2Next').disabled=!ok;
+  if(ok)$('s1Hint')&&null;
+}
+function fillBgExample(){$('direction').value='医学图像分割中的弱监督学习';$('progress2').value='已复现 U-Net 基线模型，收集了 30 篇相关文献';checkBg();}
+
+/* ---------- 步骤3：缺口分析 ---------- */
+var GAPDATA=[
+ {d:'多数分割方法依赖大量像素级标注；弱监督方法的研究集中在自然图像，医学图像领域的弱监督分割缺乏系统研究',n:'弱监督语义分割综述主要覆盖自然图像基准（PASCAL VOC），医学图像场景仅零星提及',refs:[0,18],q:'现有弱监督分割方法在自然图像数据集上取得接近全监督的性能，但在医学图像上的探索仍处于起步阶段',pg:'第 12 页',rel:'与研究方向相关度：高'},
+ {d:'医学图像分割的不确定性估计多停留在方法层面，缺乏面向临床决策的量化标准与阈值',n:'不确定性建模综述提出多种估计手段，但未给出可指导临床使用的判定标准',refs:[10],q:'现有方法普遍未回答「多大的不确定性应当提示人工复核」这一临床核心问题',pg:'第 7 页',rel:'与研究方向相关度：中'},
+ {d:'自监督预训练在自然图像上成熟，但在医学影像上的域迁移效果缺乏系统对比实验',n:'自监督学习综述仅罗列单点结果，缺少跨中心、跨设备的统一对比',refs:[12,4],q:'目前缺乏在多个医学影像数据集上系统对比自监督预训练收益的研究',pg:'第 15 页',rel:'与研究方向相关度：中'},
+ {d:'多模态融合方法普遍假设模态齐全，实际临床中模态缺失场景的研究不足',n:'多模态融合综述未涉及模态缺失时的鲁棒处理策略',refs:[6],q:'临床数据收集中模态缺失是常态，但现有融合方法默认所有模态可用',pg:'第 9 页',rel:'与研究方向相关度：低'},
+ {d:'小样本条件下的分割模型泛化性缺乏统一的跨中心验证框架',n:'半监督学习综述指出各研究验证协议不一致，结果难以横向比较',refs:[4,8],q:'跨中心泛化验证需要统一的数据划分与评估协议，目前尚属空白',pg:'第 5 页',rel:'与研究方向相关度：高'},
+ {d:'现有方法在中文临床报告与医学图像联合分析方面几乎空白',n:'可解释 AI 综述以英文报告为主，中文临床文本联合分析未见系统工作',refs:[13,3],q:'面向中文临床场景的图像-文本联合分析研究极为稀少',pg:'第 11 页',rel:'与研究方向相关度：低'}
+];
+function startAnalysis(){
+  openModal('<h3>本次分析费用预估</h3>'+
+    '<table class="small"><tr><th>项目</th><th>估算</th></tr>'+
+    '<tr><td>文献篇数</td><td>'+S.files.length+' 篇</td></tr>'+
+    '<tr><td>预估 token 总量</td><td>约 6 万（逐篇抽取＋综合分析）</td></tr>'+
+    '<tr><td>预估费用区间</td><td>¥0.1 ~ ¥2（按所选服务商单价，费用由你的密钥账户承担）</td></tr></table>'+
+    '<p class="small mt">工具本身免费。点击「确认开始」后将发起计费调用（原型演示，不产生真实费用）。</p>'+
+    '<div class="row mt"><button class="primary" onclick="doAnalysis()">确认开始</button><button onclick="closeModal()">取消</button></div>');
+}
+function doAnalysis(){
+  closeModal();
+  $('s3Start').classList.add('hidden');$('s3Prog').classList.remove('hidden');
+  var p=0;
+  var tm=setInterval(function(){
+    p+=5;
+    var stage=p<34?'逐篇抽取中 '+Math.min(20,Math.round(p/34*20))+'/20 篇':(p<68?'综合分析中（跨文献对比）':'缺口生成中');
+    $('anaLine').textContent=stage;
+    $('anaBar').style.width=p+'%';
+    if(DEMO.interrupt&&p>=60){
+      clearInterval(tm);
+      $('anaLine').textContent='分析中断：网络连接失败';
+      toast('分析中断：网络连接失败（下一步动作：检查网络后点击「断点重试」，已完成步骤不会重跑）','err');
+      var b=document.createElement('button');
+      b.className='primary';b.textContent='断点重试';b.onclick=function(){b.remove();resumeAnalysis(tm2=>{});};
+      $('s3Prog').appendChild(b);
+    }
+    if(p>=100){clearInterval(tm);finishAnalysis();}
+  },150);
+}
+function resumeAnalysis(cb){
+  toast('已从断点继续（已完成步骤未重跑，原型演示）','ok');
+  var p=60;
+  var tm=setInterval(function(){
+    p+=5;
+    $('anaLine').textContent=p<68?'综合分析中（跨文献对比）':'缺口生成中';
+    $('anaBar').style.width=p+'%';
+    if(p>=100){clearInterval(tm);finishAnalysis();}
+  },150);
+}
+function finishAnalysis(){
+  $('s3Prog').classList.add('hidden');$('s3Result').classList.remove('hidden');
+  S.gaps=GAPDATA.map(function(g,i){return Object.assign({},g,{id:i,src:'ai'});});
+  toast('缺口清单生成完毕，共 '+S.gaps.length+' 条（逐条流式呈现，原型演示）','ok');
+  renderGaps();
+}
+function renderGaps(){
+  $('gapCount').textContent=S.gaps.length;
+  var l=$('gapList');l.innerHTML='';
+  S.gaps.forEach(function(g,i){
+    var d=document.createElement('div');d.className='card fadein';
+    var refChips=g.refs.map(function(r){return '<span class="chip" onclick="showEv('+i+','+r+')">📎 '+SAMPLES[r][0].slice(0,18)+'…</span>';}).join('');
+    d.innerHTML='<div class="row"><b>缺口 '+(i+1)+'：</b><span class="grow">'+g.d+'</span>'+
+      (g.src==='user'?'<span class="tag user">用户补充</span>':'<span class="tag ai">AI 生成</span>')+
+      '<button class="danger" onclick="delGap('+i+')">删除</button></div>'+
+      '<div class="small mt"><b>研究现状简述：</b>'+g.n+'</div>'+
+      '<div class="mt">'+refChips+'<span class="small">（点击可回看原文）</span></div>'+
+      '<div class="small">'+g.rel+'</div>';
+    l.appendChild(d);
+  });
+  $('btnS3Next').disabled=S.gaps.length===0;
+}
+function showEv(gi,ri){
+  var g=S.gaps[gi],t=SAMPLES[ri];
+  openModal('<h3>证据回看</h3><p class="small">缺口 '+(gi+1)+' · 文献：<b>'+t[0]+'</b>（'+t[1]+'，'+t[2]+'）</p>'+
+    '<div class="quote">原文片段：「'+g.q+'」<br><span class="small">—— '+g.pg+'（原型演示数据）</span></div>'+
+    '<p class="small">引用仅出自上传文献集，逐条绑定原文片段，可回看核对（04-PRD B11/AC-15）。</p>'+
+    '<div class="row mt"><button class="primary" onclick="closeModal()">关闭</button></div>');
+}
+function delGap(i){
+  S.gaps.splice(i,1);renderGaps();
+  toast('已删除缺口 '+(i+1)+'（共剩 '+S.gaps.length+' 条）');
+  if(!S.gaps.length){toast('全部缺口已删除：无法进入选题生成，请至少保留 1 条缺口（下一步动作：添加缺口或返回上一步重新分析）','err');}
+}
+function addGap(){
+  var d=$('newGapDesc').value.trim();
+  if(!d){toast('缺口描述为必填项，请先填写','err');return;}
+  S.gaps.push({d:d,n:$('newGapNow').value.trim()||'（未填写）',refs:[],q:'（用户补充项无引用校验）',pg:'—',rel:'与研究方向相关度：—',src:'user'});
+  $('newGapDesc').value='';$('newGapNow').value='';$('newGapEv').value='';
+  toast('已添加「用户补充」缺口（参与选题生成，报告中区分标注）','ok');
+  renderGaps();
+}
+function confirmGaps(){
+  S.gapsDone=true;markStep(3,'done');
+  toast('缺口清单已确认（'+S.gaps.length+' 条）','ok');
+  renderStep(4);
+}
+
+/* ---------- 步骤4：选题生成 ---------- */
+function genTopics(){
+  $('s4Start').classList.add('hidden');$('s4Prog').classList.remove('hidden');
+  setTimeout(function(){
+    $('s4Prog').classList.add('hidden');$('s4Result').classList.remove('hidden');
+    S.topics=[
+      {t:'基于类别激活图的医学图像弱监督分割方法研究',arg:'针对缺口 1：将自然图像中成熟的类别激活图方法引入医学图像分割，解决像素级标注获取困难的问题，与研究方向高度一致。',g:1},
+      {t:'面向临床决策的医学图像分割不确定性量化标准研究',arg:'针对缺口 2：建立不确定性分级与人工复核触发阈值，把方法层面的不确定性估计转化为临床可用标准。',g:2},
+      {t:'自监督预训练在医学影像分割中的跨中心迁移效果系统评估',arg:'针对缺口 3：在多中心数据集上系统对比自监督预训练的迁移收益，填补缺乏统一对比实验的空白。',g:3},
+      {t:'模态缺失条件下多模态医学图像分割的鲁棒方法',arg:'针对缺口 4：面向临床模态缺失常态，研究可处理缺失输入的融合与分割方法。',g:4}
+    ];
+    toast('选题生成完毕，共 '+S.topics.length+' 个（原型演示）','ok');
+    renderTopics();
+  },1200);
+}
+function renderTopics(){
+  $('topicCount').textContent=S.topics.length;
+  var l=$('topicList');l.innerHTML='';
+  S.topics.forEach(function(t,i){
+    var d=document.createElement('div');d.className='card fadein';
+    d.innerHTML='<b>选题 '+(i+1)+'：'+t.t+'</b><br><span class="small mt">论证：'+t.arg+'</span><div class="mt"><span class="chip">对应缺口 '+t.g+'</span></div>';
+    l.appendChild(d);
+  });
+  var tb=$('feasTable');
+  var rows='<tr><th>选题</th><th>创新性</th><th>可行性</th><th>工作量</th></tr>';
+  S.topics.forEach(function(t,i){
+    var data=[
+      ['高：医学图像弱监督分割文献少（缺口 1 证据）','高：类别激活图方法成熟，数据可得','中：需要构建医学图像弱监督实验环境'],
+      ['中：不确定性方法已有，临床标准是增量创新','高：无需新数据，可复用公开数据集','小：以综述与阈值实验为主'],
+      ['中：单项对比已有，系统性评估是空白','高：公开多中心数据集充足','中：实验量大，需要较长训练周期'],
+      ['高：模态缺失研究极少','中：需构造模态缺失数据协议','大：方法设计与实验规模均较大']
+    ][i];
+    rows+='<tr><td>选题 '+(i+1)+'</td><td>'+data[0]+'</td><td>'+data[1]+'</td><td>'+data[2]+'</td></tr>';
+  });
+  tb.innerHTML=rows;
+}
+function exportRpt(kind){
+  if(DEMO.exportFail){
+    toast('导出'+kind+'失败：目标目录只读或无写入权限（下一步动作：更换保存目录后重试）','err');
+    return;
+  }
+  var d=new Date(),pad=function(x){return (x<10?'0':'')+x;};
+  var fn='研究缺口与选题报告_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+(kind==='Word'?'.docx':'.pdf');
+  toast('已导出：'+fn+'（原型演示，不实际生成文件）','ok');
+}
+function showReport(){
+  var gs=S.gaps.map(function(g,i){return '<tr><td>缺口 '+(i+1)+(g.src==='user'?'（用户补充）':'')+'</td><td>'+g.d+'</td><td>'+(g.refs.length?('支撑文献 '+g.refs.length+' 篇'):'（无引用校验）')+'</td></tr>';}).join('');
+  var ts=S.topics.map(function(t,i){return '<tr><td>选题 '+(i+1)+'</td><td>'+t.t+'</td></tr>';}).join('');
+  openModal('<h3>报告预览（模板结构）</h3>'+
+    '<table class="small"><tr><th>章节</th><th>内容（原型演示）</th></tr>'+
+    '<tr><td>封面</td><td>标题 / 生成时间 / 文献篇数 '+S.files.length+' / 所用模型</td></tr>'+
+    '<tr><td>研究背景</td><td>'+($('direction').value||'（未填写）')+'</td></tr>'+
+    '<tr><td>缺口清单</td><td><table class="small">'+gs+'</table></td></tr>'+
+    '<tr><td>候选选题</td><td><table class="small">'+ts+'</table></td></tr>'+
+    '<tr><td>可行性评估</td><td>创新性 / 可行性 / 工作量 + 理由（表格）</td></tr>'+
+    '<tr><td>证据链</td><td>缺口/选题 ↔ 原文片段 ↔ 文献（逐条可回看）</td></tr>'+
+    '<tr><td>用户补充项标注</td><td>用户补充的缺口在报告中区分标注</td></tr></table>'+
+    '<div class="row mt"><button class="primary" onclick="closeModal()">关闭</button></div>');
+}
+</script>
+</body>
+</html>
